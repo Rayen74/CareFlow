@@ -60,13 +60,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [logout]);
 
   useEffect(() => {
+    let cancelled = false;
     const token = getToken();
     if (!token) {
-      setStatus("unauthenticated");
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setStatus("unauthenticated");
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
-
-    let cancelled = false;
     getMe()
       .then((me) => {
         if (!cancelled) {

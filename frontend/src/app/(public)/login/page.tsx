@@ -18,24 +18,34 @@ async function LoginContent({ searchParams }: LoginPageProps) {
   return <LoginForm registeredSuccess={registeredSuccess} />;
 }
 
+function LoginFormSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4">
+      <div className="h-16 rounded-lg bg-slate-100" />
+      <div className="h-16 rounded-lg bg-slate-100" />
+      <div className="mt-2 h-10 rounded-md bg-slate-200" />
+    </div>
+  );
+}
+
 /**
  * Render the `/login` page.
  * @param props Search params to detect post-registration redirect.
  */
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold text-slate-900">FlowCare</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Sign in to your clinic account
-          </p>
-        </div>
-        <Suspense fallback={<LoginForm />}>
-          <LoginContent searchParams={searchParams} />
-        </Suspense>
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/60 sm:p-8">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Welcome back
+        </h2>
+        <p className="mt-1.5 text-sm text-slate-600">
+          Sign in to manage appointments and patient flow
+        </p>
       </div>
-    </main>
+      <Suspense fallback={<LoginFormSkeleton />}>
+        <LoginContent searchParams={searchParams} />
+      </Suspense>
+    </section>
   );
 }

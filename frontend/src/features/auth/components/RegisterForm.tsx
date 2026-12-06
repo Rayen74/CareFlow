@@ -10,9 +10,11 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MailIcon } from "@/components/icons/Icons";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { validateRegisterForm } from "@/features/auth/schemas/validation";
 import { register } from "@/lib/api/auth";
 import { ROUTES } from "@/lib/auth/permissions";
@@ -71,7 +73,11 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      {formError && <Alert variant="error">{formError}</Alert>}
+      {formError && (
+        <Alert variant="error" className="animate-fade-slide-in">
+          {formError}
+        </Alert>
+      )}
 
       <Input
         label="Full name"
@@ -91,15 +97,15 @@ export function RegisterForm() {
         name="email"
         autoComplete="email"
         placeholder="you@example.com"
+        leadingIcon={<MailIcon className="h-4 w-4" />}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         error={fieldErrors.email}
         disabled={isPending}
       />
 
-      <Input
+      <PasswordInput
         label="Password"
-        type="password"
         name="password"
         autoComplete="new-password"
         placeholder="At least 8 characters"
@@ -109,9 +115,8 @@ export function RegisterForm() {
         disabled={isPending}
       />
 
-      <Input
+      <PasswordInput
         label="Confirm password"
-        type="password"
         name="confirm_password"
         autoComplete="new-password"
         placeholder="Re-enter your password"
@@ -121,15 +126,15 @@ export function RegisterForm() {
         disabled={isPending}
       />
 
-      <Button type="submit" isLoading={isPending} className="mt-2 w-full">
+      <Button type="submit" isLoading={isPending} className="mt-2 w-full py-2.5">
         Create account
       </Button>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="pt-1 text-center text-sm text-slate-600">
         Already have an account?{" "}
         <Link
           href={ROUTES.LOGIN}
-          className="font-medium text-blue-600 hover:underline"
+          className="font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           Sign in
         </Link>
