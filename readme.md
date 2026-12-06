@@ -23,10 +23,19 @@ It listens on `localhost:5433` (user `flowcare`, password `flowcare_dev`, databa
 
 ## 3. Backend (FastAPI)
 
-Create `backend/.env`:
+Create `backend/.env` (and a root `.env` with `SECRET_KEY` for Docker Compose):
 
 ```env
 DATABASE_URL=postgresql+psycopg://flowcare:flowcare_dev@localhost:5433/flowcare
+SECRET_KEY=your-secret-key-here
+```
+
+Run migrations and optionally create an admin user:
+
+```powershell
+cd backend
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe -m app.scripts.create_admin admin@flowcare.test "ChangeMe123!"
 ```
 
 Install and run (Windows):

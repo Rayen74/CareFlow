@@ -1,0 +1,1 @@
+"""Cross-cutting core modules: configuration and security primitives."""

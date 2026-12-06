@@ -22,6 +22,7 @@ services:
     image: careflow:backend
     environment:
       DATABASE_URL: postgresql+psycopg://flowcare:flowcare_dev@db:5432/flowcare
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in the root .env file}
     ports:
       - "8000:8000"
     depends_on:
