@@ -18,7 +18,7 @@ Schemas:
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.user import Role
 
@@ -43,6 +43,14 @@ class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=150)
     role: Role | None = None
     is_active: bool | None = None
+
+    @field_validator("full_name", "role", "is_active", mode="before")
+    @classmethod
+    def reject_explicit_null(cls, v: object) -> object:
+        """Reject explicit null values while still allowing omitted fields."""
+        if v is None:
+            raise ValueError("Field cannot be null")
+        return v
 
 
 class UserRead(BaseModel):

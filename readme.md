@@ -23,11 +23,11 @@ It listens on `localhost:5433` (user `flowcare`, password `flowcare_dev`, databa
 
 ## 3. Backend (FastAPI)
 
-Create `backend/.env` (and a root `.env` with `SECRET_KEY` for Docker Compose):
+Create `backend/.env` (and a root `.env` with `SECRET_KEY` for Docker Compose). Generate a strong `SECRET_KEY` (at least 32 characters) with `openssl rand -hex 32`:
 
 ```env
 DATABASE_URL=postgresql+psycopg://flowcare:flowcare_dev@localhost:5433/flowcare
-SECRET_KEY=your-secret-key-here
+SECRET_KEY=<output-of-openssl-rand-hex-32>
 ```
 
 Run migrations and optionally create an admin user:

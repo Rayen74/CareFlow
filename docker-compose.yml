@@ -17,6 +17,17 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build: ./backend
+    image: careflow:backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://flowcare:flowcare_dev@db:5432/flowcare
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in the root .env file}
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     build: ./backend
     image: careflow:backend
@@ -26,8 +37,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend
