@@ -68,7 +68,30 @@ npm run dev
 
 Application: http://localhost:3000
 
-## 5. Create the Docker images
+## 6. CI (GitHub Actions)
+
+The `.github/workflows/ci.yml` workflow runs on every pull request and push to `main` with three parallel jobs:
+
+- **backend**: installs `backend/requirements.txt` on Python 3.12 and runs `python -m pytest`.
+- **frontend**: runs `npm ci`, `npm run lint`, `npm run build`, and `npx tsc --noEmit` on Node 24.
+- **semgrep**: runs `semgrep scan --config p/default --config p/python --config p/typescript --config p/dockerfile --error --metrics=off` and uploads `semgrep-report.json` as an artifact.
+
+To reproduce locally:
+
+```powershell
+# Backend
+cd backend
+$env:DATABASE_URL="sqlite:///:memory:"
+$env:SECRET_KEY="ci-only-dummy-secret-key-at-least-32-chars-long"
+.\.venv\Scripts\python.exe -m pytest
+
+# Frontend
+cd frontend
+npm ci
+npm run lint
+npm run build
+npx tsc --noEmit
+```
 
 ### `backend/Dockerfile`
 
