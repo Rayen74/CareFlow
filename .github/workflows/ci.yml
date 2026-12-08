@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -78,6 +77,11 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      # FIX: generates the global LayoutProps / PageProps types
+      # that `tsc` needs (they don't exist on a fresh checkout)
+      - name: Generate Next.js types
+        run: npx next typegen
+
       - name: Run TypeScript checks
         run: npx tsc --noEmit
 
@@ -107,6 +111,9 @@ jobs:
           python -m pip install "setuptools==80.9.0"
           python -m pip install "semgrep==1.102.0"
 
+      # FIX: findings now print in the job log (text output) AND are
+      # saved to a JSON file, so you can see what failed without
+      # downloading the artifact
       - name: Run Semgrep security scan
         run: |
           semgrep scan \
@@ -116,8 +123,7 @@ jobs:
             --config p/dockerfile \
             --error \
             --metrics=off \
-            --json \
-            --output semgrep-report.json
+            --json-output=semgrep-report.json
 
       - name: Upload Semgrep report
         if: always()
