@@ -6,9 +6,16 @@ frontend/.env.local
 
 # Python / Backend
 backend/.venv/
+.venv-loadtest/
 **/__pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Load test & security reports
+loadtests/reports/
+zap-reports/
+semgrep-report.json
+trivy-*.json
 
 # Node / Frontend
 frontend/node_modules/

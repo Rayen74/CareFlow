@@ -70,11 +70,17 @@ Application: http://localhost:3000
 
 ## 6. CI (GitHub Actions)
 
-The `.github/workflows/ci.yml` workflow runs on every pull request and push to `main` with three parallel jobs:
+The `.github/workflows/ci.yml` workflow runs on every pull request, push to `main`, and `workflow_dispatch`:
 
-- **backend**: installs `backend/requirements.txt` on Python 3.12 and runs `python -m pytest`.
-- **frontend**: runs `npm ci`, `npm run lint`, `npm run build`, and `npx tsc --noEmit` on Node 24.
-- **semgrep**: runs `semgrep scan --config p/default --config p/python --config p/typescript --config p/dockerfile --error --metrics=off` and uploads `semgrep-report.json` as an artifact.
+- **backend**: installs `backend/requirements.txt` on Python 3.12 and runs `python -m pytest -v -m "not postgres"` (SQLite).
+- **postgres-integration**: runs `alembic upgrade head` and `python -m pytest -v -m postgres` against PostgreSQL 17.
+- **frontend**: runs `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, and `npm run build` on Node 24.
+- **semgrep**: runs `semgrep scan --config p/default --config p/python --config p/typescript --config p/dockerfile --error --metrics=off` and uploads `semgrep-report.json`.
+- **trivy-fs** & **trivy-images**: scans the filesystem (`vuln,secret,misconfig`) and built Docker images (`--ignore-unfixed`, `--pull`) in report-only mode (`TRIVY_EXIT_CODE=0`).
+- **zap-dast** (`main` / `workflow_dispatch`): starts the Compose stack with a temporary `SECRET_KEY`, runs ZAP API scan (`/openapi.json`) and baseline scan (`frontend:3000`) in report-only mode (`ZAP_FAIL_FLAG=-I`), uploads reports, and runs `docker compose down -v`.
+- **load-tests** (`main` / `workflow_dispatch`): runs Locust (`loadtests/locustfile.py`) in headless mode (30 users, 2 minutes) against the Compose stack, enforcing `< 1%` failure rate and `p95 < 2000 ms`, and uploads HTML/CSV reports. See [loadtests/README.md](loadtests/README.md) for local and 1-vs-3 backend scaling instructions.
+
+To enable blocking mode later, set `TRIVY_EXIT_CODE: "1"` and remove `-I` from `ZAP_FAIL_FLAG` in `.github/workflows/ci.yml`.
 
 To reproduce locally:
 
