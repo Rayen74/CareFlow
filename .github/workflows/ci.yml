@@ -337,8 +337,7 @@ jobs:
 
       - name: Start Compose stack with temporary CI SECRET_KEY
         run: |
-          SECRET_KEY="$(openssl rand -hex 32)"
-          export SECRET_KEY
+          echo "SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           docker compose up -d --build
 
       - name: Wait for backend and frontend readiness
@@ -356,6 +355,7 @@ jobs:
       - name: Run ZAP API scan against backend
         run: |
           mkdir -p zap-reports
+          chmod 777 zap-reports
           docker run --rm \
             --network careflow_default \
             -v "${{ github.workspace }}/zap-reports:/zap/wrk:rw" \
