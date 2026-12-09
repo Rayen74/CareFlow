@@ -258,8 +258,8 @@ jobs:
 
       - name: Build backend and frontend images
         run: |
-          docker build -t careflow:backend ./backend
-          docker build -t careflow:frontend ./frontend
+          docker build --pull -t careflow:backend ./backend
+          docker build --pull -t careflow:frontend ./frontend
 
       - name: Scan backend image (table & JSON)
         run: |
@@ -340,7 +340,8 @@ jobs:
           SECRET_KEY="$(openssl rand -hex 32)"
           export SECRET_KEY
           echo "SECRET_KEY=${SECRET_KEY}" >> "$GITHUB_ENV"
-          docker compose up -d --build
+          docker compose build --pull
+          docker compose up -d
 
       - name: Wait for backend and frontend readiness
         run: |
