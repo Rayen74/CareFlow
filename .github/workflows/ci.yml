@@ -5,9 +5,19 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  TRIVY_IMAGE: "aquasec/trivy:0.58.2"
+  TRIVY_SEVERITY: "HIGH,CRITICAL"
+  # Report-only mode: set TRIVY_EXIT_CODE to "1" to block on findings.
+  TRIVY_EXIT_CODE: "0"
+  ZAP_IMAGE: "ghcr.io/zaproxy/zaproxy:2.16.0"
+  # Report-only mode: remove "-I" to fail on ZAP warnings/alerts.
+  ZAP_FAIL_FLAG: "-I"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -185,3 +195,201 @@ jobs:
           path: semgrep-report.json
           if-no-files-found: warn
           retention-days: 7
+
+
+  # ==========================================
+  # SECURITY - Trivy Filesystem Scan
+  # ==========================================
+  trivy-fs:
+    name: Trivy Filesystem Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Trivy filesystem scan (table)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" fs \
+            --scanners vuln,secret,misconfig \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            .
+
+      - name: Run Trivy filesystem scan (JSON)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" fs \
+            --scanners vuln,secret,misconfig \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            --format json \
+            --output trivy-fs-report.json \
+            .
+
+      - name: Upload Trivy filesystem report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: trivy-fs-report
+          path: trivy-fs-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+
+  # ==========================================
+  # SECURITY - Trivy Docker Image Scans
+  # ==========================================
+  trivy-images:
+    name: Trivy Image Scans
+    runs-on: ubuntu-latest
+    needs: [backend, postgres-integration, frontend, semgrep]
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build backend and frontend images
+        run: |
+          docker build -t careflow:backend ./backend
+          docker build -t careflow:frontend ./frontend
+
+      - name: Scan backend image (table & JSON)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" image \
+            --ignore-unfixed \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            careflow:backend
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" image \
+            --ignore-unfixed \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            --format json \
+            --output trivy-backend-image-report.json \
+            careflow:backend
+
+      - name: Scan frontend image (table & JSON)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" image \
+            --ignore-unfixed \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            careflow:frontend
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${{ env.TRIVY_IMAGE }}" image \
+            --ignore-unfixed \
+            --severity "${{ env.TRIVY_SEVERITY }}" \
+            --exit-code "${{ env.TRIVY_EXIT_CODE }}" \
+            --format json \
+            --output trivy-frontend-image-report.json \
+            careflow:frontend
+
+      - name: Upload Trivy image reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: trivy-image-reports
+          path: |
+            trivy-backend-image-report.json
+            trivy-frontend-image-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+
+  # ==========================================
+  # SECURITY - OWASP ZAP DAST
+  # ==========================================
+  zap-dast:
+    name: OWASP ZAP DAST
+    runs-on: ubuntu-latest
+    needs: [backend, postgres-integration, frontend, semgrep, trivy-images]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start Compose stack with temporary CI SECRET_KEY
+        run: |
+          SECRET_KEY="$(openssl rand -hex 32)"
+          export SECRET_KEY
+          docker compose up -d --build
+
+      - name: Wait for backend and frontend readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health >/dev/null && curl -fsS http://localhost:3000 >/dev/null; then
+              echo "Services are ready"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Services did not become ready in time"
+          exit 1
+
+      - name: Run ZAP API scan against backend
+        run: |
+          mkdir -p zap-reports
+          docker run --rm \
+            --network careflow_default \
+            -v "${{ github.workspace }}/zap-reports:/zap/wrk:rw" \
+            "${{ env.ZAP_IMAGE }}" zap-api-scan.py \
+            -t http://backend:8000/openapi.json \
+            -f openapi \
+            ${{ env.ZAP_FAIL_FLAG }} \
+            -J zap-backend-report.json \
+            -r zap-backend-report.html
+
+      - name: Run ZAP baseline scan against frontend
+        run: |
+          docker run --rm \
+            --network careflow_default \
+            -v "${{ github.workspace }}/zap-reports:/zap/wrk:rw" \
+            "${{ env.ZAP_IMAGE }}" zap-baseline.py \
+            -t http://frontend:3000 \
+            ${{ env.ZAP_FAIL_FLAG }} \
+            -J zap-frontend-report.json \
+            -r zap-frontend-report.html
+
+      - name: Print container logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: zap-reports
+          path: zap-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Tear down Compose stack
+        if: always()
+        run: docker compose down -v

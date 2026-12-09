@@ -1,0 +1,3 @@
+# Trivy suppression file (.trivyignore)
+# Add one CVE/rule ID per line with an expiration date and justification, e.g.:
+# CVE-2024-12345 exp:2026-12-31  # Reason why this finding is accepted or mitigated
