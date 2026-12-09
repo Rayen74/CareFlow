@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import auth, users
+from app.api import appointments, auth, clinic, patients, users
 from app.db.session import get_db
 
 app = FastAPI(title="FlowCare API")
@@ -27,6 +27,9 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(clinic.router)
+app.include_router(patients.router)
+app.include_router(appointments.router)
 
 
 @app.get("/health")

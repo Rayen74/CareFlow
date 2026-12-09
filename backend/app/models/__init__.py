@@ -1,9 +1,18 @@
-"""ORM models package.
+"""SQLAlchemy ORM models package."""
 
-Importing the models here guarantees they are registered on `Base.metadata`,
-which Alembic needs in order to detect tables when generating migrations.
-"""
-
+from app.models.appointment import Appointment, AppointmentStatus
+from app.models.clinic import Service, StaffMember, WorkSchedule, staff_services
+from app.models.patient import Patient
 from app.models.user import Role, User
 
-__all__ = ["Role", "User"]
+__all__ = [
+    "Appointment",
+    "AppointmentStatus",
+    "Patient",
+    "Role",
+    "Service",
+    "StaffMember",
+    "User",
+    "WorkSchedule",
+    "staff_services",
+]

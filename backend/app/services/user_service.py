@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import DUMMY_HASH, hash_password, verify_password
+from app.models.patient import Patient
 from app.models.user import Role, User
 from app.schemas.user import UserCreate, UserUpdate
 
@@ -56,6 +57,9 @@ def create_user(
     )
     db.add(user)
     try:
+        db.flush()
+        if role == Role.PATIENT:
+            db.add(Patient(user_id=user.id))
         db.commit()
     except IntegrityError:
         db.rollback()
