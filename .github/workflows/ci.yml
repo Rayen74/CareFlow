@@ -337,7 +337,9 @@ jobs:
 
       - name: Start Compose stack with temporary CI SECRET_KEY
         run: |
-          echo "SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          SECRET_KEY="$(openssl rand -hex 32)"
+          export SECRET_KEY
+          echo "SECRET_KEY=${SECRET_KEY}" >> "$GITHUB_ENV"
           docker compose up -d --build
 
       - name: Wait for backend and frontend readiness
