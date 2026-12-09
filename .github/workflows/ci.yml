@@ -394,7 +394,7 @@ jobs:
             -r /zap/wrk/zap-frontend-report.html
 
       - name: Print container logs on failure
-        if: failure()
+        if: failure() && env.SECRET_KEY != ''
         run: docker compose logs --tail=100
 
       - name: Upload ZAP reports
@@ -407,7 +407,7 @@ jobs:
           retention-days: 7
 
       - name: Tear down Compose stack
-        if: always()
+        if: always() && env.SECRET_KEY != ''
         run: docker compose down -v
 
 
@@ -474,7 +474,7 @@ jobs:
             --csv loadtests/reports/stats
 
       - name: Print container logs on failure
-        if: failure()
+        if: failure() && env.SECRET_KEY != ''
         run: docker compose logs --tail=100
 
       - name: Upload Locust reports
@@ -487,5 +487,5 @@ jobs:
           retention-days: 7
 
       - name: Tear down Compose stack
-        if: always()
+        if: always() && env.SECRET_KEY != ''
         run: docker compose down -v
