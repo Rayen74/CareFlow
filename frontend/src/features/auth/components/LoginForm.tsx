@@ -34,6 +34,7 @@ export function LoginForm({ registeredSuccess = false }: LoginFormProps) {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [loginSuccess, setLoginSuccess] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -49,6 +50,7 @@ export function LoginForm({ registeredSuccess = false }: LoginFormProps) {
     setIsPending(true);
     try {
       await login(email.trim(), password);
+      setLoginSuccess(true);
     } catch (err) {
       if (err instanceof ApiError) {
         setFormError(err.message);
@@ -68,6 +70,11 @@ export function LoginForm({ registeredSuccess = false }: LoginFormProps) {
       {registeredSuccess && (
         <Alert variant="success" className="animate-fade-slide-in">
           Account created successfully. Please sign in.
+        </Alert>
+      )}
+      {loginSuccess && (
+        <Alert variant="success" className="animate-fade-slide-in">
+          Signed in successfully. Redirecting...
         </Alert>
       )}
       {formError && (

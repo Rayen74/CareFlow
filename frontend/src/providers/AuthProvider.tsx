@@ -99,9 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await getMe();
       setUser(me);
       setStatus("authenticated");
-      router.replace(getDefaultRouteForRole(me.role));
+      window.location.assign(getDefaultRouteForRole(me.role));
     },
-    [router]
+    []
   );
 
   return (

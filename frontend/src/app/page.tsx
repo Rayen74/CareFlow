@@ -8,6 +8,8 @@
 import { redirect } from "next/navigation";
 import { ROUTES } from "@/lib/auth/permissions";
 
+export const instant = false;
+
 /**
  * Redirect root `/` to `/login`.
  */
